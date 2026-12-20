@@ -1,0 +1,47 @@
+{
+  "name": "amtrak-find-trains-e2e",
+  "version": "1.0.0",
+  "description": "End-to-end UI test suite for Amtrak's Find Trains search, built with Playwright and TypeScript",
+  "scripts": {
+    "test": "playwright test",
+    "test:desktop": "playwright test --project=desktop-chrome",
+    "test:mobile": "playwright test --project=mobile-chrome --project=mobile-safari",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:headed": "playwright test --headed --project=desktop-chrome",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CarlyGallagher/amtrak-find-trains-e2e.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/CarlyGallagher/amtrak-find-trains-e2e/issues"
+  },
+  "homepage": "https://github.com/CarlyGallagher/amtrak-find-trains-e2e#readme",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "dotenv": "^18.0.10",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}
