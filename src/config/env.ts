@@ -19,4 +19,7 @@ export const env = {
   retries: toInt(process.env.RETRIES, process.env.CI ? 1 : 0),
   headed: toBool(process.env.HEADED, false),
   isCI: Boolean(process.env.CI),
+  /** Browser locale/timezone. Pinned so "today" in the date picker is predictable. */
+  locale: 'en-US',
+  timezoneId: 'America/New_York',
 } as const;

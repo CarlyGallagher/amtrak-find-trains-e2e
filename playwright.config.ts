@@ -24,8 +24,10 @@ export default defineConfig({
   use: {
     baseURL: env.baseUrl,
     headless: !env.headed,
-    locale: 'en-US',
-    timezoneId: 'America/New_York',
+    locale: env.locale,
+    timezoneId: env.timezoneId,
+    // Amtrak's own automation hook: lets us write page.getByTestId('fare-finder-cmp').
+    testIdAttribute: 'amt-auto-test-id',
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
     trace: 'retain-on-failure',
