@@ -1,3 +1,4 @@
+import type { PlaywrightWorkerOptions } from '@playwright/test';
 import { STATIONS } from './stations';
 
 /**
@@ -41,9 +42,29 @@ export const TOWN_WITHOUT_STATION = {
   otherNearbyCode: 'ELT',
 } as const;
 
-/** Text that matches no station: the suggestion list must say so and select nothing. */
-export const UNRECOGNIZED_STATION_TEXT: readonly { description: string; text: string }[] = [
+/** Text that matches no station. Leaving the field must show "Enter a valid station". */
+export interface UnrecognizedStationCase {
+  readonly description: string;
+  readonly text: string;
+  /** Set when the site currently gets this case wrong; the test then runs as test.fail(). */
+  readonly knownIssue?: {
+    readonly reason: string;
+    /** Browser engines (Playwright `browserName`) where the defect reliably reproduces. */
+    readonly browsers: readonly PlaywrightWorkerOptions['browserName'][];
+  };
+}
+
+export const UNRECOGNIZED_STATION_TEXT: readonly UnrecognizedStationCase[] = [
   { description: 'random letters', text: 'zzqx' },
-  { description: 'punctuation only', text: '!!!' },
+  {
+    description: 'punctuation only',
+    text: '!!!',
+    knownIssue: {
+      reason:
+        'Known issue (Chrome): punctuation-only text shows no validation message on leaving the field.',
+      browsers: ['chromium'],
+    },
+  },
+  { description: 'an HTML tag', text: '<script>' },
   { description: 'very long text (120 characters)', text: 'x'.repeat(120) },
 ];

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { BaseComponent } from '@core/BaseComponent';
-import { toCalendarLabel } from '@utils/dates';
+import { toCalendarLabel, toMonthHeading } from '@utils/dates';
 
 /** Safety limit when paging forward; Amtrak sells about 11 months ahead. */
 const MAX_MONTHS_AHEAD = 24;
@@ -11,6 +11,11 @@ const MAX_MONTHS_AHEAD = 24;
  * as a range picker (see pickDay).
  */
 export class DatePicker extends BaseComponent {
+  /**
+   * Month headings currently drawn, e.g. "January 2027": two on desktop, every
+   * bookable month on mobile. `.ngb-dp-month-name` is ng-bootstrap's own class.
+   */
+  readonly monthHeadings: Locator;
   private readonly nextMonthButton: Locator;
   /** Closes the calendar; disabled in round-trip mode until both dates are picked. */
   readonly doneButton: Locator;
@@ -25,6 +30,7 @@ export class DatePicker extends BaseComponent {
     readonly field: Locator,
   ) {
     super(page, page.locator('ngb-datepicker').filter({ visible: true }));
+    this.monthHeadings = this.root.locator('.ngb-dp-month-name');
     this.nextMonthButton = this.root.getByRole('button', { name: 'Next month' });
     this.doneButton = page
       .getByRole('button', { name: 'Done', exact: true })
@@ -54,21 +60,15 @@ export class DatePicker extends BaseComponent {
       .and(this.page.locator('[aria-disabled="false"]'));
   }
 
-  /** The day cell for a date, only if it can be booked. */
-  bookableDay(date: Date): Locator {
-    return this.day(date).and(this.page.locator('[aria-disabled="false"]'));
+  /** True if a later month can be shown (desktop "Next month" is enabled). Mobile has no paging. */
+  async canGoToNextMonth(): Promise<boolean> {
+    return (await this.nextMonthButton.isVisible()) && (await this.nextMonthButton.isEnabled());
   }
 
-  /**
-   * Shows the last bookable month. Desktop pages forward until "Next month" is
-   * disabled; the mobile calendar is one scrolling list, so nothing to do there.
-   */
+  /** Shows the last bookable month: pages forward until "Next month" is disabled (desktop). */
   async goToLastMonth(): Promise<void> {
-    for (let i = 0; i < MAX_MONTHS_AHEAD; i++) {
-      if (!(await this.nextMonthButton.isVisible()) || !(await this.nextMonthButton.isEnabled())) {
-        return;
-      }
-      await this.nextMonthButton.click();
+    for (let i = 0; i < MAX_MONTHS_AHEAD && (await this.canGoToNextMonth()); i++) {
+      await this.showNextMonth();
     }
   }
 
@@ -103,11 +103,25 @@ export class DatePicker extends BaseComponent {
     await this.root.waitFor({ state: 'hidden' });
   }
 
+  /**
+   * Shows the month containing `date`. Reads the drawn month headings, then
+   * clicks "Next month" once and waits for the headings to change before
+   * deciding again, so a slow render can never cause an extra click.
+   */
   private async goToMonthOf(date: Date): Promise<void> {
-    const target = this.day(date);
-    await expect(async () => {
-      if (!(await target.isVisible())) await this.nextMonthButton.click();
-      await expect(target).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: 20_000 });
+    const target = toMonthHeading(date);
+    await expect(this.monthHeadings.first()).toBeVisible();
+    for (let i = 0; i < MAX_MONTHS_AHEAD; i++) {
+      if ((await this.monthHeadings.allInnerTexts()).some((h) => h.trim() === target)) return;
+      await this.showNextMonth();
+    }
+    throw new Error(`Calendar never showed ${target}`);
+  }
+
+  /** Clicks "Next month" and waits until the calendar has actually moved on. */
+  private async showNextMonth(): Promise<void> {
+    const firstShown = await this.monthHeadings.first().innerText();
+    await this.nextMonthButton.click();
+    await expect(this.monthHeadings.first()).not.toHaveText(firstShown);
   }
 }

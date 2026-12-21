@@ -1,7 +1,7 @@
 import { test, expect } from '@fixtures/test';
 import { STATIONS } from '@data/stations';
 import { buildTrip, DEFAULT_DEPART_IN_DAYS } from '@data/trips';
-import { daysFromToday, toFieldValue } from '@utils/dates';
+import { daysFromToday, toFieldValue, toMonthHeading } from '@utils/dates';
 
 test.describe('Find Trains: date selection', { tag: '@regression' }, () => {
   test.beforeEach(async ({ homePage }) => {
@@ -19,12 +19,12 @@ test.describe('Find Trains: date selection', { tag: '@regression' }, () => {
     await expect(departDate.day(today)).toHaveAttribute('aria-disabled', 'false');
   });
 
-  test('calendar shows no days from earlier months', async ({ homePage }) => {
+  test('calendar starts at the current month', async ({ homePage }) => {
     const { departDate } = homePage.findTrains;
 
     await departDate.open();
 
-    await expect(departDate.day(daysFromToday(-31))).toHaveCount(0);
+    await expect(departDate.monthHeadings.first()).toHaveText(toMonthHeading(daysFromToday(0)));
   });
 
   test('round-trip calendar keeps Done disabled until a return date is picked', async ({
@@ -60,17 +60,37 @@ test.describe('Find Trains: date selection', { tag: '@regression' }, () => {
   });
 
   test(
-    'edge: the day after the booking window cannot be selected',
+    'edge: the day after the booking window is shown but disabled',
     { tag: '@edge' },
     async ({ homePage }) => {
       const { departDate } = homePage.findTrains;
       await departDate.open();
       await departDate.goToLastMonth();
-
-      const dayAfter = await departDate.lastAvailableDate();
+      const lastDate = await departDate.lastAvailableDate();
+      const dayAfter = new Date(lastDate);
       dayAfter.setDate(dayAfter.getDate() + 1);
+      test.skip(
+        dayAfter.getMonth() !== lastDate.getMonth(),
+        'The window ends on a month end today, so the next day is not drawn; ' +
+          '"no month after the booking window" covers this case.',
+      );
 
-      await expect(departDate.bookableDay(dayAfter)).toHaveCount(0);
+      await expect(departDate.day(dayAfter)).toHaveAttribute('aria-disabled', 'true');
+    },
+  );
+
+  test(
+    'edge: no month after the booking window can be shown',
+    { tag: '@edge' },
+    async ({ homePage }) => {
+      const { departDate } = homePage.findTrains;
+      await departDate.open();
+
+      await departDate.goToLastMonth();
+
+      const lastDate = await departDate.lastAvailableDate();
+      await expect(departDate.monthHeadings.last()).toHaveText(toMonthHeading(lastDate));
+      expect(await departDate.canGoToNextMonth()).toBe(false);
     },
   );
 

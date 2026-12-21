@@ -127,27 +127,27 @@ A new site-wide popup needs one class implementing `DismissiblePopup`, added to 
 - **Popups handled once.** The cookie banner is answered when a page opens. Other overlays are cleared automatically whenever they block an action (`page.addLocatorHandler`).
 - **Dates relative to today**, in the site's timezone (America/New_York), so tests never go stale.
 - **Data-driven tests.** Station-search formats and unrecognized inputs are lists in `src/data/`. Adding a case adds a test.
-- **Accessibility.** axe-core scans the widget against WCAG 2.1 AA. Existing violations are recorded in `src/data/knownAccessibilityIssues.ts`, so the test fails only on new ones.
-- **Known defects as expected failures.** Bugs confirmed on the site are tests marked `test.fail()`. They pass while the bug exists, and flag when it is fixed.
+- **Accessibility.** axe-core scans the widget against WCAG 2.1 AA. Existing violations are recorded per rule with the number of elements affected (`src/data/knownAccessibilityIssues.ts`). The test fails if a rule affects more elements than recorded (a new problem) or fewer (fixed, so the list needs updating).
+- **One rule for known defects.** Tests always assert the correct behaviour. Where the site is currently wrong, the test is marked `test.fail()` with the finding as its reason. It passes while the bug exists and flags when the bug is fixed. A test never treats a bug as the expected behaviour.
 - **Flaky tests stay visible.** One retry by default. A test that passes only on retry is labelled flaky in the report rather than hidden.
 - **Linting for test code.** ESLint with typescript-eslint and eslint-plugin-playwright catches un-awaited actions, fixed waits and forced clicks.
 
 ## Known issues and findings
 
-Found while building the suite. Most are covered by a test that documents the current behaviour.
+Found while building the suite. Unless noted, each defect has a test that asserts the correct behaviour and is marked as an expected failure (`test.fail()`) until it is fixed.
 
-| Area                     | Finding                                                                                                                                                                                                                |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Search submission        | Production bot protection rejects automated searches (HTTP 403 with "We've experienced an unknown error"). Submission is tested with a stubbed search service. The live test is opt-in (`SUBMIT_SEARCH=true`).         |
-| Coupon                   | An unrecognized code shows **"Something is wrong with the system. Please try again later."**, while the server's response says the coupon _does not exist_. The message suggests an outage instead of an invalid code. |
-| Multi-City               | An added trip left empty is silently dropped. FIND TRAINS stays enabled and sends a multi-city search with only the filled leg, with no warning.                                                                       |
-| Same station             | The same station can be chosen for From and To. FIND TRAINS then stays disabled, but no message explains why.                                                                                                          |
-| Validation               | Unrecognized station text is handled inconsistently. `zzqx` shows "Enter a valid station", `!!!` shows "No stations found." and `<script>` shows nothing.                                                              |
-| Travelers                | The only adult can be removed on a fresh page, but not after **Reset**. Removing it shows "Add at least one adult" and disables Done.                                                                                  |
-| Keyboard (accessibility) | Station suggestions cannot be chosen with the keyboard. Arrow keys don't highlight an option and Enter does nothing. Tracked as an expected failure.                                                                   |
-| Screen readers           | Selected Advanced Search time slots are shown only by colour (no `aria-pressed`), so screen readers cannot tell which are on. Tracked as an expected failure.                                                          |
-| axe-core (WCAG 2.1 AA)   | 5 existing violations in the widget. Critical: `aria-allowed-attr`, `aria-required-children`. Serious: `color-contrast`, `label-content-name-mismatch`, `nested-interactive`.                                          |
-| Time-of-day filter       | Not included in the search request; presumably applied on the results page, so it can't be verified from the widget.                                                                                                   |
+| Area                     | Finding                                                                                                                                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Search submission        | Production bot protection rejects automated searches (HTTP 403 with "We've experienced an unknown error"). Expected security behaviour, not a defect. Submission is tested with a stubbed search service, and the live test is opt-in (`SUBMIT_SEARCH=true`).         |
+| Coupon                   | An unrecognized code shows **"Something is wrong with the system. Please try again later."**, while the server's response says the coupon _does not exist_. The message suggests an outage instead of an invalid code. The search is correctly blocked.               |
+| Multi-City               | With an added trip left empty, FIND TRAINS stays enabled. The search sends only the filled trip and gives no warning.                                                                                                                                                 |
+| Same station             | The same station can be chosen for From and To. FIND TRAINS is correctly disabled, but no message explains why.                                                                                                                                                       |
+| Validation               | **Chrome (desktop and Android):** punctuation-only text (`!!!`) shows no "Enter a valid station" message on leaving the field. Safari usually shows it, but not every time. Other unrecognized text (letters, an HTML tag, very long text) shows it on every browser. |
+| Travelers                | The only adult can be removed on a fresh page, but not after **Reset**. Removing it correctly shows "Add at least one adult" and disables Done. The inconsistency itself is not yet covered by a test.                                                                |
+| Keyboard (accessibility) | Station suggestions cannot be chosen with the keyboard. Arrow keys don't highlight an option and Enter does nothing.                                                                                                                                                  |
+| Screen readers           | Selected Advanced Search time slots are shown only by colour (no `aria-pressed`), so screen readers cannot tell which are on.                                                                                                                                         |
+| axe-core (WCAG 2.1 AA)   | 5 rules fail on 13 elements in the widget. Critical: `aria-allowed-attr` (5), `aria-required-children` (1). Serious: `color-contrast` (4), `label-content-name-mismatch` (1), `nested-interactive` (2). Tracked by the baseline test.                                 |
+| Time-of-day filter       | Not included in the search request; presumably applied on the results page. An observation rather than a defect, and not verifiable from the widget.                                                                                                                  |
 
 ## Next steps
 

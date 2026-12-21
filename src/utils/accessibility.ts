@@ -6,13 +6,14 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 /**
  * Runs an axe-core accessibility scan on part of the page and attaches the
- * full results to the test report. Returns the ids of the rules that failed.
+ * full results to the test report. Returns each failed rule id with the number
+ * of elements that fail it.
  */
 export async function scanAccessibility(
   page: Page,
   region: Locator,
   testInfo: TestInfo,
-): Promise<string[]> {
+): Promise<Record<string, number>> {
   // axe takes a CSS selector, so the region must carry Amtrak's test id.
   const testId = await region.getAttribute('amt-auto-test-id');
   if (!testId) throw new Error('scanAccessibility: region has no amt-auto-test-id');
@@ -22,5 +23,5 @@ export async function scanAccessibility(
     body: JSON.stringify(results.violations, null, 2),
     contentType: 'application/json',
   });
-  return results.violations.map((violation) => violation.id);
+  return Object.fromEntries(results.violations.map((v) => [v.id, v.nodes.length]));
 }

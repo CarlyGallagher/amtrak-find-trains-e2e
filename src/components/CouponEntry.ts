@@ -19,10 +19,8 @@ export class CouponEntry extends BaseComponent {
     this.instructions = page
       .getByText('Select or enter your 14-digit coupon code.')
       .filter({ visible: true });
-    // Current wording for a rejected code (a misleading "system" error; see README).
-    this.errorMessage = page
-      .getByText('Something is wrong with the system. Please try again later.')
-      .filter({ visible: true });
+    // No test id or role: the coupon panel's own error element.
+    this.errorMessage = page.locator('farefinder-ecoupon am-error-new').filter({ visible: true });
     this.doneButton = page
       .getByRole('button', { name: 'Done', exact: true })
       .filter({ visible: true });

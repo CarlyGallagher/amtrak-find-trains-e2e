@@ -29,29 +29,18 @@ test.describe('Find Trains: station selection', { tag: '@regression' }, () => {
     await expect(widget.departDate.field).toHaveValue(toFieldValue(trip.departDate));
   });
 
-  test('unrecognized station text shows a validation error on leaving the field', async ({
-    homePage,
-  }) => {
-    const widget = homePage.findTrains;
-
-    await widget.from.typeSearch('zzqx');
-    await widget.from.leave();
-
-    await expect(widget.validationErrors).toContainText('Enter a valid station');
-    await expect(widget.from.selectedStation).toBeHidden();
-    await expect(widget.findTrainsButton).toBeDisabled();
-  });
-
-  for (const { description, text } of UNRECOGNIZED_STATION_TEXT) {
+  for (const { description, text, knownIssue } of UNRECOGNIZED_STATION_TEXT) {
     test(
-      `edge: ${description} finds no stations and selects nothing`,
+      `edge: ${description} is rejected with "Enter a valid station"`,
       { tag: '@edge' },
-      async ({ homePage }) => {
+      async ({ homePage, browserName }) => {
+        test.fail(Boolean(knownIssue?.browsers.includes(browserName)), knownIssue?.reason);
         const widget = homePage.findTrains;
 
         await widget.from.typeSearch(text);
+        await widget.from.leave();
 
-        await expect(widget.from.noStationsFound).toBeVisible();
+        await expect(widget.validationErrors).toContainText('Enter a valid station');
         await expect(widget.from.selectedStation).toBeHidden();
         await expect(widget.findTrainsButton).toBeDisabled();
       },
@@ -59,25 +48,9 @@ test.describe('Find Trains: station selection', { tag: '@regression' }, () => {
   }
 
   test(
-    'edge: an HTML tag is treated as plain text and selects nothing',
-    { tag: '@edge' },
-    async ({ homePage }) => {
-      const widget = homePage.findTrains;
-
-      await widget.from.typeSearch('<script>');
-      await widget.from.leave();
-
-      await expect(widget.from.textBox).toHaveValue('<script>');
-      await expect(widget.from.selectedStation).toBeHidden();
-      await expect(widget.findTrainsButton).toBeDisabled();
-    },
-  );
-
-  test(
     'edge: choosing the same station for From and To blocks the search',
     { tag: '@edge' },
     async ({ homePage }) => {
-      // The site allows picking it but gives no message explaining why the search is blocked.
       const widget = homePage.findTrains;
       const trip = buildTrip({ to: STATIONS.newYork });
 
@@ -86,6 +59,23 @@ test.describe('Find Trains: station selection', { tag: '@regression' }, () => {
       await expect(widget.from.selectedStation).toContainText(trip.from.code);
       await expect(widget.to.selectedStation).toContainText(trip.to.code);
       await expect(widget.findTrainsButton).toBeDisabled();
+    },
+  );
+
+  test(
+    'edge: choosing the same station for From and To explains why the search is blocked',
+    { tag: '@edge' },
+    async ({ homePage }) => {
+      test.fail(
+        true,
+        'Known issue: FIND TRAINS is disabled, but no message tells the user that From and ' +
+          'To must be different stations.',
+      );
+      const widget = homePage.findTrains;
+
+      await widget.fill(buildTrip({ to: STATIONS.newYork }));
+
+      await expect(widget.validationErrors).toContainText(/same|different/i);
     },
   );
 });

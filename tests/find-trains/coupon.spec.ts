@@ -32,4 +32,18 @@ test.describe('Find Trains: coupon', { tag: '@regression' }, () => {
     await expect(widget.coupon.errorMessage).toBeVisible();
     await expect(widget.findTrainsButton).toBeDisabled();
   });
+
+  test('the error for an unrecognized coupon says the code is not valid', async ({ homePage }) => {
+    test.fail(
+      true,
+      'Known issue: the site shows "Something is wrong with the system. Please try again ' +
+        'later." although the coupon service replies that the code does not exist.',
+    );
+    const { coupon } = homePage.findTrains;
+    await coupon.open();
+
+    await coupon.enter('12345678901234');
+
+    await expect(coupon.errorMessage).toContainText(/invalid|not valid|not found|does not exist/i);
+  });
 });
