@@ -65,21 +65,20 @@ test.describe('Find Trains: multi-city (Add Trip)', { tag: '@regression' }, () =
   });
 
   test(
-    'edge: an added leg left empty is silently dropped from the search',
+    'edge: FIND TRAINS stays disabled until every added trip is filled in',
     { tag: '@edge' },
-    async ({ homePage, searchApi }) => {
-      // Current behaviour, flagged as a finding: the user is not warned about the empty leg.
-      await searchApi.stub(500);
+    async ({ homePage }) => {
+      test.fail(
+        true,
+        'Known issue: FIND TRAINS stays enabled with an empty added trip, and the search ' +
+          'silently drops that trip.',
+      );
       const widget = homePage.findTrains;
       await widget.fill(buildTrip());
+
       await widget.multiCity.addTrip();
-      await expect(widget.findTrainsButton).toBeEnabled();
 
-      await widget.search();
-
-      const { journeyRequest } = await searchApi.lastRequest();
-      expect(journeyRequest.type).toBe('MC');
-      expect(journeyRequest.journeyLegRequests).toHaveLength(1);
+      await expect(widget.findTrainsButton).toBeDisabled();
     },
   );
 

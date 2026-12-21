@@ -7,11 +7,25 @@ test.describe('Find Trains: accessibility', { tag: '@regression' }, () => {
     await homePage.open();
   });
 
-  test('widget has no new WCAG 2.1 AA violations', async ({ homePage, page }, testInfo) => {
-    const violations = await scanAccessibility(page, homePage.findTrains.root, testInfo);
+  test('widget accessibility matches the known-issues baseline (WCAG 2.1 AA)', async ({
+    homePage,
+    page,
+  }, testInfo) => {
+    const found = await scanAccessibility(page, homePage.findTrains.root, testInfo);
 
-    const newViolations = violations.filter((id) => !(id in KNOWN_WIDGET_ACCESSIBILITY_ISSUES));
-    expect(newViolations, 'New accessibility violations; see accessibility-scan.json').toEqual([]);
+    const known = KNOWN_WIDGET_ACCESSIBILITY_ISSUES;
+    const newOrWorse = Object.entries(found).filter(
+      ([rule, count]) => count > (known[rule]?.elements ?? 0),
+    );
+    const fixedOrBetter = Object.entries(known)
+      .filter(([rule, issue]) => (found[rule] ?? 0) < issue.elements)
+      .map(([rule, issue]) => [rule, issue.elements]);
+    expect
+      .soft(newOrWorse, 'New violations [rule, elements]; see accessibility-scan.json')
+      .toEqual([]);
+    expect
+      .soft(fixedOrBetter, 'Known issues fixed or reduced: update knownAccessibilityIssues.ts')
+      .toEqual([]);
   });
 
   test('Escape closes the station suggestions', async ({ homePage }) => {

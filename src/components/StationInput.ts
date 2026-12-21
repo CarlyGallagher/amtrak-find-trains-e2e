@@ -13,14 +13,11 @@ export type StationDirection = 'From' | 'To';
  *    a "station plate" (code + city), labelled e.g. "New York, NY From"
  */
 export class StationInput extends BaseComponent {
-  /** The text box the user types into (replaced by the station display once chosen). */
-  readonly textBox: Locator;
+  private readonly textBox: Locator;
   /** Summary shown once a station is chosen (Amtrak: "station plate"). */
   readonly selectedStation: Locator;
   /** All suggestions shown while typing (stations and locations). */
   readonly suggestions: Locator;
-  /** Shown in place of suggestions when nothing matches the text. */
-  readonly noStationsFound: Locator;
   /** The open suggestion list (rendered outside the field, so looked up page-wide). */
   private readonly suggestionList: Locator;
   /** Only station suggestions: these always end in a code, e.g. "(PHL)"; locations never do. */
@@ -35,7 +32,6 @@ export class StationInput extends BaseComponent {
     this.suggestionList = page.getByRole('listbox').filter({ visible: true });
     this.suggestions = this.suggestionList.getByRole('option');
     this.stationSuggestions = this.suggestions.filter({ hasText: /\([A-Z]{3}\)/ });
-    this.noStationsFound = page.getByText('No stations found.').filter({ visible: true });
   }
 
   /** Station suggestion for a specific station code. */

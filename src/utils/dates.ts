@@ -29,6 +29,11 @@ export function toCalendarLabel(date: Date): string {
   });
 }
 
+/** Calendar month heading for a date, e.g. "January 2027". */
+export function toMonthHeading(date: Date): string {
+  return date.toLocaleDateString(env.locale, { month: 'long', year: 'numeric' });
+}
+
 /** Date as the search service receives it, e.g. "2027-01-02T00:00:00". */
 export function toApiDateTime(date: Date): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
