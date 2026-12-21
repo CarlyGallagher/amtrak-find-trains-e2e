@@ -48,5 +48,10 @@ export default defineConfig({
       name: 'mobile-safari',
       use: { ...devices['iPhone 15'] },
     },
+    {
+      // Small-screen coverage: the smallest current iPhone viewport (375×667).
+      name: 'mobile-safari-small',
+      use: { ...devices['iPhone SE (3rd gen)'] },
+    },
   ],
 });

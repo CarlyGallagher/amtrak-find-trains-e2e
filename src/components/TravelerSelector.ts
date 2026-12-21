@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { BaseComponent } from '@core/BaseComponent';
+import type { TravelerType } from '@data/travelers';
 
-export type TravelerType = 'adult' | 'senior' | 'youth' | 'child' | 'infant';
+const DONE_BUTTON_ID = 'traveler-component-discount-done-button';
 
 /** Amtrak's test-id spelling for each traveler type (note: "infants"). */
 const TEST_ID_KEY: Record<TravelerType, string> = {
@@ -12,20 +13,40 @@ const TEST_ID_KEY: Record<TravelerType, string> = {
   infant: 'infants',
 };
 
-/** "N Traveler(s)" dropdown with +/- counters per passenger type. */
+/**
+ * "N Traveler(s)" control with +/- counters per passenger type.
+ *
+ * The panel renders inline under the widget on desktop but as a full-screen
+ * modal outside the widget on mobile, so the panel (this component's root) is
+ * found page-wide: the innermost block holding the "Travelers" heading and the
+ * Done button. Only the toggle is scoped to the widget.
+ */
 export class TravelerSelector extends BaseComponent {
   /** Toggle button; its accessible name summarises the total, e.g. "2 Travelers ...". */
   readonly summary: Locator;
-  private readonly doneButton: Locator;
+  /** Rule messages inside the panel, e.g. "Add at least one adult 18 years old or older." */
+  readonly warnings: Locator;
+  /** Disabled while the selection breaks a rule (e.g. a child with no adult). */
+  readonly doneButton: Locator;
   private readonly resetButton: Locator;
 
-  constructor(page: Page, scope: Locator) {
-    super(page, scope);
-    this.summary = scope.getByTestId('traveler-dropdown-button').filter({ visible: true });
-    this.doneButton = scope
-      .getByTestId('traveler-component-discount-done-button')
+  constructor(page: Page, widget: Locator) {
+    super(
+      page,
+      page
+        .locator('div')
+        .filter({ has: page.getByRole('heading', { name: 'Travelers', level: 4 }) })
+        .filter({ has: page.getByTestId(DONE_BUTTON_ID) })
+        .last(),
+    );
+    this.summary = widget.getByTestId('traveler-dropdown-button').filter({ visible: true });
+    this.doneButton = this.root.getByTestId(DONE_BUTTON_ID).filter({ visible: true });
+    this.resetButton = this.root.getByTestId('traveler-clear').filter({ visible: true });
+    // Panel-scoped, so page-level alerts (e.g. the chat widget's) are excluded.
+    this.warnings = this.root
+      .getByRole('alert')
+      .filter({ hasText: /\S/ })
       .filter({ visible: true });
-    this.resetButton = scope.getByTestId('traveler-clear').filter({ visible: true });
   }
 
   async open(): Promise<void> {
@@ -47,10 +68,6 @@ export class TravelerSelector extends BaseComponent {
 
   async add(type: TravelerType, count = 1): Promise<void> {
     for (let i = 0; i < count; i++) await this.addButton(type).click();
-  }
-
-  async remove(type: TravelerType, count = 1): Promise<void> {
-    for (let i = 0; i < count; i++) await this.removeButton(type).click();
   }
 
   async reset(): Promise<void> {

@@ -27,7 +27,8 @@ export default tseslint.config(
       ...playwright.configs['flat/recommended'].rules,
       'playwright/no-wait-for-timeout': 'error',
       'playwright/no-force-option': 'error',
-      'playwright/no-skipped-test': 'warn',
+      // Conditional skips with a reason are allowed; unconditional ones are flagged.
+      'playwright/no-skipped-test': ['warn', { allowConditional: true }],
       'playwright/expect-expect': 'error',
     },
   },

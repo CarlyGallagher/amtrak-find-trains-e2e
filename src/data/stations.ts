@@ -4,11 +4,12 @@ export interface Station {
   readonly code: string;
   /** What a user types into the From/To box to find this station. */
   readonly searchText: string;
-  /** City shown on the selected-station display, e.g. "New York, NY". */
-  readonly city: string;
 }
 
 export const STATIONS = {
-  newYork: { code: 'NYP', searchText: 'New York', city: 'New York, NY' },
-  washington: { code: 'WAS', searchText: 'Washington', city: 'Washington, DC' },
+  newYork: { code: 'NYP', searchText: 'New York' },
+  washington: { code: 'WAS', searchText: 'Washington' },
+  philadelphia: { code: 'PHL', searchText: 'Philadelphia' },
+  boston: { code: 'BOS', searchText: 'Boston' },
+  middletownPA: { code: 'MID', searchText: 'Middletown, PA' },
 } as const satisfies Record<string, Station>;

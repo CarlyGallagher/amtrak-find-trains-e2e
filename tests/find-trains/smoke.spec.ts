@@ -1,6 +1,6 @@
 import { test, expect } from '@fixtures/test';
-import { STATIONS } from '@data/stations';
-import { daysFromToday, toFieldValue } from '@utils/dates';
+import { buildTrip } from '@data/trips';
+import { toFieldValue } from '@utils/dates';
 
 test.describe('Find Trains: smoke', { tag: '@smoke' }, () => {
   test.beforeEach(async ({ homePage }) => {
@@ -20,13 +20,13 @@ test.describe('Find Trains: smoke', { tag: '@smoke' }, () => {
 
   test('completing a one-way search enables FIND TRAINS', async ({ homePage }) => {
     const widget = homePage.findTrains;
-    const departDate = daysFromToday(14);
+    const trip = buildTrip();
 
-    await widget.fill({ from: STATIONS.newYork, to: STATIONS.washington, departDate });
+    await widget.fill(trip);
 
-    await expect(widget.from.selectedStation).toContainText(STATIONS.newYork.code);
-    await expect(widget.to.selectedStation).toContainText(STATIONS.washington.code);
-    await expect(widget.departDate.field).toHaveValue(toFieldValue(departDate));
+    await expect(widget.from.selectedStation).toContainText(trip.from.code);
+    await expect(widget.to.selectedStation).toContainText(trip.to.code);
+    await expect(widget.departDate.field).toHaveValue(toFieldValue(trip.departDate));
     await expect(widget.validationErrors).toHaveCount(0);
     await expect(widget.findTrainsButton).toBeEnabled();
   });

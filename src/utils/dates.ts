@@ -29,6 +29,12 @@ export function toCalendarLabel(date: Date): string {
   });
 }
 
+/** Date as the search service receives it, e.g. "2027-01-02T00:00:00". */
+export function toApiDateTime(date: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T00:00:00`;
+}
+
 /** Value the Depart/Return Date box shows once a date is picked, e.g. "1/2/2027". */
 export function toFieldValue(date: Date): string {
   return `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;

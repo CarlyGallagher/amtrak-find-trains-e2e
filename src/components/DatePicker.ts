@@ -2,14 +2,18 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { BaseComponent } from '@core/BaseComponent';
 import { toCalendarLabel } from '@utils/dates';
 
+/** Safety limit when paging forward; Amtrak sells about 11 months ahead. */
+const MAX_MONTHS_AHEAD = 24;
+
 /**
  * Calendar popup (ng-bootstrap datepicker). Shows two months on desktop and one
- * on mobile; navigation logic below works for both.
+ * on mobile; navigation logic below works for both. In round-trip mode it acts
+ * as a range picker (see pickDay).
  */
 export class DatePicker extends BaseComponent {
-  readonly previousMonthButton: Locator;
-  readonly nextMonthButton: Locator;
-  private readonly doneButton: Locator;
+  private readonly nextMonthButton: Locator;
+  /** Closes the calendar; disabled in round-trip mode until both dates are picked. */
+  readonly doneButton: Locator;
 
   /**
    * @param opener element that opens this calendar (e.g. the "Depart Date" label)
@@ -21,7 +25,6 @@ export class DatePicker extends BaseComponent {
     readonly field: Locator,
   ) {
     super(page, page.locator('ngb-datepicker').filter({ visible: true }));
-    this.previousMonthButton = this.root.getByRole('button', { name: 'Previous month' });
     this.nextMonthButton = this.root.getByRole('button', { name: 'Next month' });
     this.doneButton = page
       .getByRole('button', { name: 'Done', exact: true })
@@ -43,12 +46,56 @@ export class DatePicker extends BaseComponent {
       .filter({ hasText: /\d/ });
   }
 
-  /** Opens the calendar, pages forward to the date's month, picks it and closes. */
+  /** Days that can still be booked (enabled cells with a day number). */
+  get availableDays(): Locator {
+    return this.root
+      .getByRole('gridcell')
+      .filter({ hasText: /\d/ })
+      .and(this.page.locator('[aria-disabled="false"]'));
+  }
+
+  /** The day cell for a date, only if it can be booked. */
+  bookableDay(date: Date): Locator {
+    return this.day(date).and(this.page.locator('[aria-disabled="false"]'));
+  }
+
+  /**
+   * Shows the last bookable month. Desktop pages forward until "Next month" is
+   * disabled; the mobile calendar is one scrolling list, so nothing to do there.
+   */
+  async goToLastMonth(): Promise<void> {
+    for (let i = 0; i < MAX_MONTHS_AHEAD; i++) {
+      if (!(await this.nextMonthButton.isVisible()) || !(await this.nextMonthButton.isEnabled())) {
+        return;
+      }
+      await this.nextMonthButton.click();
+    }
+  }
+
+  /** Date of the last bookable day; call after goToLastMonth(). */
+  async lastAvailableDate(): Promise<Date> {
+    const label = await this.availableDays.last().getAttribute('aria-label');
+    if (!label) throw new Error('Last available day has no aria-label');
+    const date = new Date(label); // e.g. "Friday, November 19, 2027"
+    date.setHours(12);
+    return date;
+  }
+
+  /** Opens the calendar, picks a single date and closes (one-way trips). */
   async select(date: Date): Promise<void> {
     await this.open();
+    await this.pickDay(date);
+    await this.close();
+  }
+
+  /**
+   * Pages forward to the date's month and clicks the day, leaving the calendar
+   * open. In round-trip mode the calendar is a range picker: pick the depart day,
+   * then the return day, then close() (Done is disabled until both are picked).
+   */
+  async pickDay(date: Date): Promise<void> {
     await this.goToMonthOf(date);
     await this.day(date).click();
-    await this.close();
   }
 
   async close(): Promise<void> {
