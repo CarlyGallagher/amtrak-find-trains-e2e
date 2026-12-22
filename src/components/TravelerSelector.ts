@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { BaseComponent } from '@core/BaseComponent';
-import type { TravelerType } from '@data/travelers';
+import type { TravelerCounts, TravelerType } from '@data/travelers';
 
 const DONE_BUTTON_ID = 'traveler-component-discount-done-button';
 
@@ -68,6 +68,13 @@ export class TravelerSelector extends BaseComponent {
 
   async add(type: TravelerType, count = 1): Promise<void> {
     for (let i = 0; i < count; i++) await this.addButton(type).click();
+  }
+
+  /** Adds travelers on top of the default adult, e.g. { child: 2, infant: 1 }. */
+  async addGroup(counts: TravelerCounts): Promise<void> {
+    for (const [type, count] of Object.entries(counts) as [TravelerType, number][]) {
+      await this.add(type, count);
+    }
   }
 
   async reset(): Promise<void> {

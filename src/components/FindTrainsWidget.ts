@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { BaseComponent } from '@core/BaseComponent';
-import type { TravelerCounts, TravelerType } from '@data/travelers';
+import type { TravelerCounts } from '@data/travelers';
 import type { TripSearch } from '@data/trips';
 import { AdvancedSearch } from './AdvancedSearch';
 import { CouponEntry } from './CouponEntry';
@@ -114,9 +114,7 @@ export class FindTrainsWidget extends BaseComponent {
 
   private async addTravelers(extra: TravelerCounts): Promise<void> {
     await this.travelers.open();
-    for (const [type, count] of Object.entries(extra) as [TravelerType, number][]) {
-      await this.travelers.add(type, count);
-    }
+    await this.travelers.addGroup(extra);
     await this.travelers.done();
   }
 }
