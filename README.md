@@ -93,6 +93,8 @@ tests/
 
 Tests import `test` and `expect` from `@fixtures/test`, not from `@playwright/test`. Tests never contain selectors. Everything they click or check goes through a page object.
 
+Coding standards and working rules, for people and AI agents alike, are in [AGENTS.md](AGENTS.md). [CLAUDE.md](CLAUDE.md) points Claude Code to the same file.
+
 ```ts
 test('round trip sends an outbound and a return leg', async ({ homePage, searchApi }) => {
   await searchApi.stub(500);
